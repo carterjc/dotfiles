@@ -34,13 +34,17 @@ RPROMPT=\$vcs_info_msg_0_
 PROMPT='%F{51}%~%f %F{221}$%f '
 
 #### ── Completion (fast + cached) ─────────────────────────────────────
-autoload -U compinit
+autoload -Uz compinit
 zmodload zsh/complist
-# zstyle ':completion:*' use-cache on
-# zstyle ':completion:*' cache-path "$HOME/.zsh/cache"
-# zstyle ':completion:*' menu select
-# zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
-# compinit -C # cached init; much faster after first run
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "$HOME/.zsh/cache"
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+if [[ -n $HOME/.zcompdump(#qNmh-24) ]]; then
+  compinit -C
+else
+  compinit
+fi
 
 #### ── Aliases ────────────────────────────────────────────────────────
 alias htb='cd ~/dev/htb'
@@ -51,8 +55,9 @@ alias src='source ~/.zshrc'
 alias rip='yt-dlp -x --audio-format mp3 --no-playlist -o "%(title)s.%(ext)s"'
 
 
-# Git
-git config --global alias.rb "for-each-ref --count=30 --sort=-committerdate refs/heads/ --format='%(color:yellow)%(refname:short)%(color:reset) - %(contents:subject) (%(color:green)%(committerdate:relative)%(color:reset))'"
+# Git: `git rb` alias is already written to ~/.gitconfig -- no need to re-run
+# `git config --global` on every shell start. To re-create it:
+#   git config --global alias.rb "for-each-ref --count=30 --sort=-committerdate refs/heads/ --format='%(color:yellow)%(refname:short)%(color:reset) - %(contents:subject) (%(color:green)%(committerdate:relative)%(color:reset))'"
 
 #### ── Functions ────────────────────────────────────────────────────────
 
@@ -92,17 +97,28 @@ path_append "$GOPATH/bin"
 # Juliaup
 path_prepend "$HOME/.juliaup/bin"
 
-# pyenv
-alias brew='env PATH="${PATH//$(pyenv root)\/shims:/}" brew'
+# pyenv (shims on PATH now; full init deferred to first `pyenv` call)
 export PYENV_ROOT="$HOME/.pyenv"
-command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init -)"
+path_prepend "$PYENV_ROOT/bin"
+path_prepend "$PYENV_ROOT/shims"
+alias brew='env PATH="${PATH//$PYENV_ROOT\/shims:/}" brew'
+pyenv() {
+  unset -f pyenv
+  eval "$(command pyenv init -)"
+  pyenv "$@"
+}
+
+# rbenv (same pattern)
+export RBENV_ROOT="$HOME/.rbenv"
+path_prepend "$RBENV_ROOT/shims"
+rbenv() {
+  unset -f rbenv
+  eval "$(command rbenv init - zsh)"
+  rbenv "$@"
+}
 
 # for direnv setup
 eval "$(direnv hook zsh)"
-
-# for ruby env
-eval "$(rbenv init - zsh)"
 
 # Added by Amplify CLI binary installer
 export PATH="$HOME/.amplify/bin:$PATH"
@@ -115,3 +131,7 @@ export PATH="/Applications/Postgres.app/Contents/Versions/latest/bin:$PATH"
 
 #### ── Final environment cleanups ─────────────────────────────────────
 export PATH
+export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
+
+# bun completions
+[ -s "/Users/carter/.bun/_bun" ] && source "/Users/carter/.bun/_bun"
